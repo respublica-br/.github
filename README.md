@@ -4,7 +4,7 @@ Repositório especial do GitHub que hospeda o perfil público da organização e
 
 ## Estado atual
 
-**Dez/2026.** A organização se consolidou em um monorepo principal — [`garimpo-publico`](https://github.com/respublica-br/garimpo-publico) — que integra todas as fontes públicas em `internal/fontes/`, rodando via Docker (Go + PostgreSQL/PostGIS/pgvector + Ollama local, API REST e painel `/ui`). Os antigos repositórios separados por fonte foram integrados e removidos. Os demais repositórios (`anomalias`, `ker-ia`, `visualizador`) seguem apenas com documentação/planejamento.
+**Dez/2026.** A organização se consolidou em um monorepo principal — [`garimpo-publico`](https://github.com/respublica-br/garimpo-publico) — que integra todas as fontes públicas em `internal/fontes/`, rodando via Docker (Go + PostgreSQL/PostGIS/pgvector + Ollama local, API REST e painel `/ui`). Os antigos repositórios separados por fonte foram integrados e removidos, assim como o `visualizador` (funcionalidade absorvida pelo `/ui`). Os demais repositórios (`anomalias`, `ker-ia`) seguem apenas com documentação/planejamento.
 
 Detalhes no perfil da organização.
 
