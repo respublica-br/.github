@@ -6,43 +6,65 @@ O foco é construir infraestrutura local, auditável e reutilizável: **dado ofi
 
 ## Estado atual
 
-**Em desenho e organização (dez/2026) — sem código implementado ainda.**
+**Dez/2026 — plataforma principal implementada e autocontida.**
 
-Os repositórios desta organização foram criados com `README.md`, `LICENSE` e `docs/` para registrar a arquitetura, as fontes conhecidas, as armadilhas já mapeadas e a separação entre as peças. Nenhuma funcionalidade está pronta ou em produção aqui.
+- [`garimpo-publico`](https://github.com/respublica-br/garimpo-publico) é um **monorepo Go único**: além da plataforma, ele incorpora **todos os pacotes de fontes** da organização em `internal/fontes/<nome>` (32 fontes, com testes), sem nenhuma dependência `github.com/respublica-br/*`. Os antigos repositórios separados por fonte foram integrados a ele e removidos em dez/2026.
+- O garimpo já roda via Docker Compose (PostgreSQL + PostGIS/pgvector + Ollama local + app), com API REST, CLI de coleta/migração e **painel web em `/ui`** (templates embutidos no binário).
+- [`anomalias`](https://github.com/respublica-br/anomalias), [`ker-ia`](https://github.com/respublica-br/ker-ia) e [`visualizador`](https://github.com/respublica-br/visualizador) seguem **somente documentação/planejamento** (sem código). A funcionalidade de visualização/revisão foi absorvida pelo `/ui` do garimpo; o repo `visualizador` permanece como registro do desenho.
 
 ## Arquitetura em uma frase
 
-- **Pacotes por fonte** (Go) apenas baixam e parseiam fontes oficiais, devolvendo registros fiéis com proveniência.
-- **Garimpo Público** (`garimpo-publico`, Go + Postgres) consome os pacotes, guarda o bruto imutável, limpa, resolve entidades, cruza dados e expõe API REST e MCP — **sem interface própria e sem uso de negócio embutido**.
-- **Frentes** consomem o Garimpo: `ker-ia` (licitações, sem guardar dado próprio de mineração), `visualizador` (exploração e revisão de matches) e `anomalias` (sinais com trilha de evidência).
+- **Garimpo Público** (`garimpo-publico`): Go + PostgreSQL 17 (`PostGIS` + `pgvector` + `pg_trgm` + `unaccent`), `chi`/`pgx`/`goose`/`cobra`, IA local via Ollama. Coleta o bruto com proveniência (URL, hash, ETag, manifesto), limpa, resolve entidades (chave forte → veto por fonte primária → score determinístico → Ollama só na zona cinza → revisão humana), cruza dados e expõe API REST + painel `/ui`. **MCP não está implementado** — é referência de desenho, não funcionalidade atual.
+- **Fontes internas** (`internal/fontes/<nome>` no garimpo): cada pacote só baixa e parseia sua fonte oficial, devolvendo registros fiéis com proveniência. Não são mais bibliotecas externas publicadas.
+- **Frentes** consumiriam o Garimpo: `ker-ia` (licitações, sem guardar dado próprio de mineração), `visualizador` (exploração e revisão de matches — hoje dentro do `/ui`) e `anomalias` (sinais com trilha de evidência).
 
-## Mapa de repositórios
+## Fontes integradas no `garimpo-publico`
 
 ### Núcleo
-- [`coleta`](https://github.com/respublica-br/coleta) — cliente HTTP auditável, cache, checksum, manifesto e retry (Go)
-- [`identificadores`](https://github.com/respublica-br/identificadores) — tipos normalizados para CNPJ, CPF, IBGE e CNJ sobre `paemuri/brdoc` v5 (Go)
-- [`ckan`](https://github.com/respublica-br/ckan) — cliente CKAN genérico sobre `coleta` (Go)
-- [`extracao-documentos`](https://github.com/respublica-br/extracao-documentos) — *(nome de trabalho)* cascata PDF nativo → OCR dedicado → Docling → visão local
-- [`garimpo-publico`](https://github.com/respublica-br/garimpo-publico) — base de dados e API/MCP nacional (Go, Postgres, River, chi, sqlc, goose)
 
-### Pacotes por fonte — federal (Go)
-- **Fase 0:** [`ibge`](https://github.com/respublica-br/ibge) · [`receita-cnpj`](https://github.com/respublica-br/receita-cnpj)
-- **Fase 1:** [`pncp`](https://github.com/respublica-br/pncp) · [`comprasgov`](https://github.com/respublica-br/comprasgov) · [`transparencia-cgu`](https://github.com/respublica-br/transparencia-cgu) · [`transferegov`](https://github.com/respublica-br/transferegov)
-- **Fase 2:** [`camara`](https://github.com/respublica-br/camara) · [`senado`](https://github.com/respublica-br/senado) · [`tse`](https://github.com/respublica-br/tse)
-- **Fases 3–4:** [`precos-referencia`](https://github.com/respublica-br/precos-referencia) · [`tesouro-siconfi`](https://github.com/respublica-br/tesouro-siconfi) · [`saude`](https://github.com/respublica-br/saude) · [`educacao`](https://github.com/respublica-br/educacao) · [`cep`](https://github.com/respublica-br/cep) · [`trabalho`](https://github.com/respublica-br/trabalho)
-- **Fase 5:** [`controle`](https://github.com/respublica-br/controle) · [`reguladoras`](https://github.com/respublica-br/reguladoras) · [`dou`](https://github.com/respublica-br/dou) · [`querido-diario`](https://github.com/respublica-br/querido-diario) · [`transporte`](https://github.com/respublica-br/transporte) · [`ciencia-cultura`](https://github.com/respublica-br/ciencia-cultura) · [`economia`](https://github.com/respublica-br/economia) · [`lexml`](https://github.com/respublica-br/lexml)
-- **Fase 7:** [`ambiente`](https://github.com/respublica-br/ambiente) · [`judiciario`](https://github.com/respublica-br/judiciario)
+- `coleta` — cliente HTTP auditável, cache, checksum, manifesto e retry (+ `coletatest` para testes)
+- `identificadores` — CPF/CNPJ/IBGE/CNJ normalizados sobre `paemuri/brdoc` v5
+- `ckan` — cliente CKAN genérico sobre `coleta`
+- `extracao-documentos` — extração de texto/entidades de documentos (PDF/DOCX etc.)
 
-### Pacotes por fonte — subnacional (Go)
-- [`tribunais-de-contas`](https://github.com/respublica-br/tribunais-de-contas) — subpacotes por tribunal com massa/API
-- [`transparencia-municipal`](https://github.com/respublica-br/transparencia-municipal) — conectores por fornecedor/padrão (`fiorilli`, `elotech`, `ipm`, `betha`, `sapl`, `pntp`)
-- [`transparencia-estadual`](https://github.com/respublica-br/transparencia-estadual) — executivos estaduais por UF sobre `ckan` e APIs próprias
+### Federal
 
-### Frentes e documentação
-- [`ker-ia`](https://github.com/respublica-br/ker-ia) — frente de licitação (Lei 14.133); **stack a decidir**
-- [`visualizador`](https://github.com/respublica-br/visualizador) — exploração do acervo, fila de revisão de matches e saúde das coletas
-- [`anomalias`](https://github.com/respublica-br/anomalias) — regras R1–R14, alertas com evidência e vereditos
-- Material geral ainda sem repositório próprio: `geral/docs/` (catálogo transversal de fontes públicas) e `geral/assets/` (logos da organização).
+- `ibge` · `receita-cnpj` · `pncp` · `comprasgov` · `transparencia-cgu` · `transferegov`
+- `camara` · `senado` · `tse` · `dou` · `lexml` · `querido-diario`
+- `precos-referencia` (inclui `anp`, `bpscmed`, `sinapisicro`) · `tesouro-siconfi`
+- `saude` · `educacao` · `trabalho` · `economia` · `ambiente` · `transporte` · `ciencia-cultura`
+- `judiciario` · `reguladoras`
+- `controle` (inclui `tcu`, `pgfn`, `siorg`)
+
+### Subnacional
+
+- `tribunais-de-contas` (inclui `tcers`) · `transparencia-estadual` · `transparencia-municipal` · `cep`
+
+A documentação de cada fonte migrada foi preservada no garimpo, em `docs/fontes/<nome>/`.
+
+## Repositórios da organização
+
+| Repositório | Papel | Estado |
+|---|---|---|
+| [`garimpo-publico`](https://github.com/respublica-br/garimpo-publico) | Plataforma completa: coleta, banco, IA local, API REST e painel `/ui` — **inclui todas as fontes** | Implementado (Go + Postgres + Ollama, Docker) |
+| [`anomalias`](https://github.com/respublica-br/anomalias) | Regras R1–R14, alertas com evidência e vereditos | Documentação/planejamento |
+| [`ker-ia`](https://github.com/respublica-br/ker-ia) | Frente de licitação (Lei 14.133) | Documentação/planejamento; stack a decidir |
+| [`visualizador`](https://github.com/respublica-br/visualizador) | Exploração do acervo, fila de revisão de matches e saúde das coletas | Documentação; funcionalidade absorvida pelo `/ui` do garimpo |
+| [`.github`](https://github.com/respublica-br/.github) | Perfil público desta organização | Ativo |
+
+Material transversal de referência (catálogo de fontes públicas e assets da organização) é mantido no workspace local em `geral/` e **não** é um repositório público.
+
+## Como rodar
+
+```bash
+git clone https://github.com/respublica-br/garimpo-publico
+cd garimpo-publico
+cp .env.example .env
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:7b
+docker compose exec ollama ollama pull bge-m3
+# painel em http://localhost:8080/ui
+```
 
 ## Princípios
 
